@@ -1,8 +1,8 @@
-const express  = require("express");
-const bcrypt   = require("bcryptjs");
-const jwt      = require("jsonwebtoken");
+const express = require("express");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 const { body, validationResult } = require("express-validator");
-const prisma   = require("../lib/prisma");
+const prisma = require("../lib/prisma");
 const { requireAuth } = require("../middleware/auth");
 const { audit, getClientIp } = require("../lib/audit");
 
@@ -12,7 +12,10 @@ const router = express.Router();
 router.post(
   "/login",
   [
-    body("email").isEmail().normalizeEmail().withMessage("Valid email required."),
+    body("email")
+      .isEmail()
+      .normalizeEmail()
+      .withMessage("Valid email required."),
     body("password").notEmpty().withMessage("Password required."),
   ],
   async (req, res) => {
@@ -28,18 +31,19 @@ router.post(
       const user = await prisma.user.findUnique({ where: { email } });
 
       // Constant-time comparison even on miss to prevent user enumeration
-      const dummyHash = "$2a$12$invalidhashfortimingreasons000000000000000000000000000";
+      const dummyHash =
+        "$2a$12$invalidhashfortimingreasons000000000000000000000000000";
       const valid = user
         ? await bcrypt.compare(password, user.passwordHash)
         : await bcrypt.compare(password, dummyHash);
 
       if (!user || !valid) {
         await audit({
-          action:       "login_failed",
+          action: "login_failed",
           resourceType: "user",
-          userEmail:    email,
+          userEmail: email,
           ip,
-          meta:         { reason: !user ? "user_not_found" : "wrong_password" },
+          meta: { reason: !user ? "user_not_found" : "wrong_password" },
         });
         return res.status(401).json({ error: "Invalid email or password." });
       }
@@ -51,9 +55,9 @@ router.post(
       );
 
       await audit({
-        userId:       user.id,
-        userEmail:    user.email,
-        action:       "login",
+        userId: user.id,
+        userEmail: user.email,
+        action: "login",
         resourceType: "user",
         ip,
       });
@@ -75,7 +79,7 @@ router.post(
 router.get("/me", requireAuth, async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
-      where:  { id: req.user.id },
+      where: { id: req.user.id },
       select: { id: true, email: true, role: true, createdAt: true },
     });
     if (!user) return res.status(404).json({ error: "User not found." });
@@ -91,7 +95,9 @@ router.post(
   "/change-password",
   requireAuth,
   [
-    body("currentPassword").notEmpty().withMessage("Current password required."),
+    body("currentPassword")
+      .notEmpty()
+      .withMessage("Current password required."),
     body("newPassword")
       .isLength({ min: 8 })
       .withMessage("New password must be at least 8 characters."),
@@ -110,25 +116,30 @@ router.post(
       const valid = await bcrypt.compare(currentPassword, user.passwordHash);
       if (!valid) {
         await audit({
-          userId:       req.user.id,
-          userEmail:    req.user.email,
-          action:       "change_password_failed",
+          userId: req.user.id,
+          userEmail: req.user.email,
+          action: "change_password_failed",
           resourceType: "user",
-          resourceId:   req.user.id,
+          resourceId: req.user.id,
           ip,
         });
-        return res.status(401).json({ error: "Current password is incorrect." });
+        return res
+          .status(401)
+          .json({ error: "Current password is incorrect." });
       }
 
       const passwordHash = await bcrypt.hash(newPassword, 12);
-      await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash },
+      });
 
       await audit({
-        userId:       user.id,
-        userEmail:    user.email,
-        action:       "change_password",
+        userId: user.id,
+        userEmail: user.email,
+        action: "change_password",
         resourceType: "user",
-        resourceId:   user.id,
+        resourceId: user.id,
         ip,
       });
 
