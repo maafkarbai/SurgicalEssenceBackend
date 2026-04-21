@@ -19,6 +19,8 @@ const leadsRouter = require("./routes/leads");
 const productsRouter = require("./routes/products");
 const pressReleasesRouter = require("./routes/pressReleases");
 const adminRouter = require("./routes/admin");
+const uploadRouter = require("./routes/upload");
+const categoriesRouter = require("./routes/categories");
 
 // ── Validate required environment variables ───────────────────────────────────
 const REQUIRED_ENV = ["DATABASE_URL", "JWT_SECRET"];
@@ -118,6 +120,8 @@ app.use("/api/leads", leadsRouter); // Admin — lead management
 app.use("/api/products", productsRouter); // GET public / mutations admin
 app.use("/api/press-releases", pressReleasesRouter); // GET public / mutations admin
 app.use("/api/admin", adminRouter); // Admin — stats + audit logs
+app.use("/api/upload", uploadRouter);       // Admin — Cloudinary file uploads
+app.use("/api/categories", categoriesRouter); // GET public / mutations admin
 
 // ── 404 handler ───────────────────────────────────────────────────────────────
 app.use((req, res) => {
